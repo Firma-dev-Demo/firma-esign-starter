@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "firma-api": {
+      "type": "http",
+      "url": "https://mcp.firma.dev/mcp"
+    },
+    "firma-docs": {
+      "type": "http",
+      "url": "https://docs.firma.dev/mcp"
+    }
+  }
+}

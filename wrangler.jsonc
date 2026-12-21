@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "firma-esign-starter",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  // nodejs_compat: Node APIs the app uses (crypto for webhook signatures, Buffer).
+  // global_fetch_strictly_public: from the OpenNext template. fetch() to the Worker's own zone goes
+  // through Cloudflare's public front door. It has no effect in local workerd.
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // Non-secret settings. Secrets (API keys, Supabase secret, webhook secret) go in with
+  // `npx wrangler secret put NAME`, never in this file.
+  "vars": {
+    "SUPABASE_URL": "https://YOUR-PROJECT.supabase.co",
+    "PUBLIC_BASE_URL": "https://firma-esign-starter.YOUR-SUBDOMAIN.workers.dev",
+    "FIRMA_KEY_MODE": "test"
+  },
+  "env": {
+    // `npx wrangler dev --env local`: the same Worker, pointed at local Supabase.
+    "local": {
+      "vars": { "SUPABASE_URL": "http://127.0.0.1:54321", "PUBLIC_BASE_URL": "", "FIRMA_KEY_MODE": "test" }
+    }
+  }
+}
