@@ -1,10 +1,11 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import type { Firma } from "@firma-dev/sdk";
 import { db, type Customer } from "@/lib/db";
-import { FIRMA_KEY_MODE, firma, firmaAdmin, firmaFor, firmaFetch } from "@/lib/firma";
+import { FIRMA_KEY_MODE, firma, firmaAdmin, firmaFor } from "@/lib/firma";
 
-const WEBHOOK_EVENTS = [
+const WEBHOOK_EVENTS: Firma.CreateWebhookRequest.Events.Item[] = [
   "signing_request.sent",
   "signing_request.viewed",
   "signing_request.completed",
@@ -68,14 +69,11 @@ async function setupSteps(customer: Customer) {
   await ws.workspaceSettings.updateWorkspaceSettings({ workspace_id: workspaceId, color_primary: customer.brand_color });
 
   // 4. A starter template, copied from our demo workspace. Skip it if the workspace already has templates.
-  //    The SDK has no method for the copy endpoint yet, and it needs the admin key.
+  //    Copying reads from one workspace and writes to another, so it needs the admin key.
   const { results: existing } = await ws.templates.listTemplates({ page_size: 1 });
   const { results: starters } = await firma.templates.listTemplates({ page_size: 1 });
   if (existing.length === 0 && starters[0]) {
-    await firmaFetch(process.env.FIRMA_ADMIN_API_KEY!, `/templates/${starters[0].id}/copy`, {
-      method: "POST",
-      body: { workspace_id: workspaceId, name: starters[0].name },
-    });
+    await firmaAdmin.templates.copyTemplateToAnotherWorkspace({ id: starters[0].id, workspace_id: workspaceId, name: starters[0].name });
   }
 
   // 5. Webhooks, only when Firma.dev can reach us (PUBLIC_BASE_URL).
@@ -89,8 +87,8 @@ async function setupSteps(customer: Customer) {
     if (error) throw new Error(`Could not save the webhook secret: ${error.message}`);
   }
 
-  // 5b. Master switch. The guide documents webhook_enabled on PATCH /workspaces/{id}; the current spec does not.
-  await firmaFetch(customer.firma_api_key, `/workspaces/${workspaceId}`, { method: "PATCH", body: { webhook_enabled: true } });
+  // 5b. Master switch. Without it, the workspace drops real events before any delivery attempt.
+  await ws.workspaces.patchWorkspace({ id: workspaceId, webhook_enabled: true });
 
   // 5c. The subscription. The path tells our route which customer's secret to verify with.
   const url = `${baseUrl}/api/firma-webhook/${customer.id}`;

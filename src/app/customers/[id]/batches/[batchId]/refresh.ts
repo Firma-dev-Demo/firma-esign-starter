@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { db, type Contract } from "@/lib/db";
-import { firmaFetch } from "@/lib/firma";
+import { firmaFor } from "@/lib/firma";
 import { getCustomer } from "@/lib/tenant";
 
 // GET /signing-requests/status uses its own words (not_sent, in_progress, finished, ...).
@@ -17,7 +17,6 @@ const FROM_STATUS_LIST: Record<string, string | null> = {
 };
 
 // One call for up to 100 signing requests, instead of one GET per contract.
-// The SDK (0.5.0) has no method for this endpoint, so it is a plain fetch.
 export async function refreshBatchStatus(formData: FormData) {
   const batchId = String(formData.get("batch_id"));
   const { data: batch } = await db.from("batches").select("*").eq("id", batchId).single();
@@ -33,9 +32,7 @@ export async function refreshBatchStatus(formData: FormData) {
   for (let i = 0; i < contracts.length; i += 100) {
     const chunk = contracts.slice(i, i + 100);
     const ids = chunk.map((c) => c.firma_signing_request_id).join(",");
-    const res = (await firmaFetch(customer.firma_api_key, `/signing-requests/status?ids=${ids}`, { method: "GET" })) as {
-      results: { id: string; status: string; finished_on?: string | null }[];
-    };
+    const res = await firmaFor(customer.firma_api_key).signingRequests.getSigningRequestsStatus({ ids });
     for (const r of res.results) {
       const status = FROM_STATUS_LIST[r.status];
       if (!status) continue;

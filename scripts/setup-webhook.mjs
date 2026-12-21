@@ -21,7 +21,7 @@ if (!workspaceId || !base) throw new Error("Usage: setup-webhook.mjs <workspace 
 const key = process.env.FIRMA_API_KEY;
 const firma = new FirmaClient({ apiKey: key });
 
-// For fields the SDK 0.5.0 types do not cover (webhook_enabled, enabled).
+// For the webhook enabled field, which the SDK types do not cover.
 async function raw(method, path, body) {
   const res = await fetch(`${API}${path}`, {
     method,
@@ -50,8 +50,7 @@ if (base === "off") {
 }
 
 // 2. The workspace master switch. Without it, real events are dropped and the webhook shows no failures.
-//    The webhooks guide documents this field on PATCH /workspaces/{id}; the SDK types do not list it.
-await raw("PATCH", `/workspaces/${workspaceId}`, { webhook_enabled: true });
+await firma.workspaces.patchWorkspace({ id: workspaceId, webhook_enabled: true });
 
 // 3. The webhook itself. A new webhook delivered for us without a separate enable step.
 const url = `${base.replace(/\/$/, "")}/api/firma-webhook`;

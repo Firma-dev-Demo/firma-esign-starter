@@ -13,7 +13,7 @@
     "cf:deploy": "node scripts/check-deploy-env.mjs && opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
-    "@firma-dev/sdk": "^0.5.0",
+    "@firma-dev/sdk": "^1.46.1",
     "@opennextjs/cloudflare": "^1.21.2",
     "@supabase/supabase-js": "^2.120.1",
     "next": "16.5.3",

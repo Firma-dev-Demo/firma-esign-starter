@@ -11,6 +11,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const file = await (await clientForContract(contract)).signingRequests.downloadSigningRequest({ id: contract.firma_signing_request_id });
   // For a request that is not completed, Firma.dev returns a partial snapshot (is_partial: true).
   // This route promises the signed PDF, so refuse the snapshot.
-  if (file.is_partial) return new Response("The contract is not fully signed yet", { status: 409 });
+  if (!("is_partial" in file) || file.is_partial) return new Response("The contract is not fully signed yet", { status: 409 });
   return Response.redirect(file.download_url, 302);
 }
